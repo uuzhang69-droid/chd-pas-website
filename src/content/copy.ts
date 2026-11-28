@@ -1368,7 +1368,7 @@ export const copy = {
     "pages.timetable.helplinks.contact_us.label": "Contact us",
     "pages.timetable.hero.overline": "Plan your classes",
     "pages.timetable.hero.subtitle":
-        "Browse this month’s classes, workshops and events. Dates follow London time. Check each event’s location and filter by type, day and style.",
+        "Browse classes, workshops and events by month. Dates follow London time. Check each event’s location and filter by type, day and style.",
     "pages.timetable.hero.title": "Timetable & Booking",
     "pages.timetable.meta.description":
         "View the weekly class timetable and book your place at County Hall Dance Centre.",

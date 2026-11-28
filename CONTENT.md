@@ -149,7 +149,7 @@ The timetable defaults to school venues, with explicitly approved public externa
 The authoritative 2026 schedule versions are date-bounded:
 
 - 14–20 September: 13 one-off Trial Week lessons, matching the user-provided table. There are no regular classes before 14 September.
-- 21–30 September: only the two Chinese Dance lessons on 24 September have supporting package dates; do not backfill the other October lessons.
+- 21–30 September: no recorded class. The two Chinese Dance entries once shown on 24 September were inferred from a ClassManager package start date and were removed on 28 November 2026; do not backfill any lessons here.
 - October: the 12 weekly patterns supplied by the user, bounded to 1–31 October (54 occurrences).
 - November: the existing eight weekly classes plus Saturday Yoga and three dated workshops, bounded through 30 November (39 occurrences).
 - December: no published classes until a new confirmed schedule is provided. Date bounds are confirmation windows, not claims that a class permanently stopped.

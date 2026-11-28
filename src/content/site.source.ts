@@ -447,7 +447,7 @@ export const siteSource = {
                 overline: "Plan your classes",
                 title: "Timetable & Booking",
                 subtitle:
-                    "Browse this month’s classes, workshops and events. Dates follow London time. Check each event’s location and filter by type, day and style.",
+                    "Browse classes, workshops and events by month. Dates follow London time. Check each event’s location and filter by type, day and style.",
             } satisfies PageHeroContent,
             trial: {
                 id: "trial",

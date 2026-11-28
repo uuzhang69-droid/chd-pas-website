@@ -13,6 +13,8 @@ import { siteContent } from "../src/content/site";
 import { resolveVenueId, SCHOOL_VENUE_ID } from "../src/content/venues";
 import type { EventCard, EventSession } from "../src/content/types";
 import {
+    closureOn,
+    closuresForDates,
     filterSessions,
     calendarSessionsForEvents,
     schoolEventSessions,
@@ -281,14 +283,8 @@ test("historical schedule is bounded: no regular classes before Trial Week", () 
             ["20", "16:00", "19:00", "Tango Milonga"],
         ],
     );
-    const transition = sessionsForDates(schedule, dates(2026, 9).slice(20));
-    assert.deepEqual(
-        transition.map((x) => [x.date, x.start, x.end]),
-        [
-            ["2026-09-24", "19:30", "20:00"],
-            ["2026-09-24", "20:00", "21:30"],
-        ],
-    );
+    /* 21 to 30 September has no recorded class: the two 24 September entries were inferred from a ClassManager package start date and were removed. */
+    assert.deepEqual(sessionsForDates(schedule, dates(2026, 9).slice(20)), []);
 });
 
 test("October and November use distinct versions without extending into December", () => {
@@ -319,7 +315,9 @@ test("October and November use distinct versions without extending into December
             .filter((x) => x.name === "Yoga (Gentle Flow)")
             .every((x) => x.end === "19:30"),
     );
-    assert.equal(sessionsForDates(schedule, dates(2026, 12)).length, 0);
+    /* December now continues the confirmed weekly timetable: 24 classes on the three weeks before the closure. */
+    assert.equal(sessionsForDates(schedule, dates(2026, 12)).length, 24);
+    assert.equal(sessionsForDates(schedule, dates(2026, 12)).filter((x) => x.date >= "2026-12-22").length, 0);
     for (const month of [9, 10, 11]) {
         const rows = sessionsForDates(schedule, dates(2026, month));
         assert.equal(
@@ -426,9 +424,10 @@ test("explicit calendar entries retain verified historical times without exposin
             0,
         );
     }
+    /* 13 trial-week classes and Opening Day. The 24 September entries were removed. */
     assert.equal(
         sessionsForDates(schedule, dates(2026, 9), projected).length,
-        16,
+        14,
     );
     assert.equal(
         sessionsForDates(schedule, dates(2026, 10), projected).length,
@@ -522,4 +521,119 @@ test("both November ¡Ojito! workshop dates link to the Tango Fever booking page
             ],
         ],
     );
+});
+
+const closure = schedule.closures?.[0];
+
+test("the Christmas and New Year closure runs from 22 December 2026 to 10 January 2027, both included", () => {
+    assert.equal(schedule.closures?.length, 1);
+    assert.equal(closure?.name, "Christmas & New Year Break");
+    assert.equal(closure?.startDate, "2026-12-22");
+    assert.equal(closure?.endDate, "2027-01-10");
+    assert.equal(
+        closure?.message,
+        "The school will be closed from 22 December 2026 to 10 January 2027. Regular classes will resume on Monday 11 January 2027.",
+    );
+    const on = (date: string) => closureOn(schedule.closures, date) !== undefined;
+    assert.equal(on("2026-12-21"), false);
+    assert.equal(on("2026-12-22"), true);
+    assert.equal(on("2026-12-25"), true);
+    assert.equal(on("2026-12-31"), true);
+    assert.equal(on("2027-01-01"), true);
+    assert.equal(on("2027-01-10"), true);
+    assert.equal(on("2027-01-11"), false);
+    /* 22 December 2026 is a Tuesday and 11 January 2027 is the Monday classes resume. */
+    assert.equal(new Date("2026-12-22T00:00:00Z").getUTCDay(), 2);
+    assert.equal(new Date("2027-01-11T00:00:00Z").getUTCDay(), 1);
+    assert.deepEqual(
+        closuresForDates(schedule.closures, dates(2026, 12)).map((x) => x.id),
+        ["christmas-new-year-2026"],
+    );
+    assert.deepEqual(
+        closuresForDates(schedule.closures, dates(2027, 1)).map((x) => x.id),
+        ["christmas-new-year-2026"],
+    );
+    assert.equal(closuresForDates(schedule.closures, dates(2026, 11)).length, 0);
+    assert.equal(closuresForDates(schedule.closures, dates(2027, 2)).length, 0);
+});
+
+test("regular weekly classes do not run in the closure but their records and special events are untouched", () => {
+    /* Weekly classes with no end date on every weekday, so the closure alone decides what shows. */
+    const weekly: ScheduleData = {
+        classes: [0, 1, 2, 3, 4, 5, 6].map((day) => ({
+            id: `w${day}`,
+            day,
+            start: "18:30",
+            end: "19:30",
+            name: `Weekly ${day}`,
+            style: "Yoga",
+        })),
+        datedClasses: [
+            { id: "special", date: "2026-12-23", start: "11:00", end: "12:00", name: "Special workshop", style: "Yoga", type: "workshop" },
+        ],
+        closures: schedule.closures,
+    };
+    const event = [
+        {
+            id: "event-x",
+            date: "2026-12-24",
+            day: 3,
+            start: "10:00",
+            end: "11:00",
+            name: "Special event",
+            style: "",
+            type: "event" as const,
+            venueBooking: false,
+        },
+    ];
+    const december = sessionsForDates(weekly, [...dates(2026, 12), ...dates(2027, 1)], event);
+    const days = (from: string, to: string) =>
+        december.filter((x) => x.id.startsWith("weekly") && x.date >= from && x.date <= to);
+    /* 1 to 21 December: three full weeks of seven classes. */
+    assert.equal(days("2026-12-01", "2026-12-21").length, 21);
+    assert.equal(days("2026-12-21", "2026-12-21").length, 1);
+    assert.equal(days("2026-12-22", "2027-01-10").length, 0);
+    /* From Monday 11 January regular classes appear again. */
+    assert.equal(days("2027-01-11", "2027-01-11").length, 1);
+    assert.equal(days("2027-01-11", "2027-01-11")[0].day, 0);
+    assert.equal(days("2027-01-11", "2027-01-31").length, 21);
+    /* A dated one-off class and an event inside the closure are preserved. */
+    assert(december.some((x) => x.name === "Special workshop" && x.date === "2026-12-23"));
+    assert(december.some((x) => x.name === "Special event" && x.date === "2026-12-24"));
+    /* Without the closure the same classes would have run, so the closure is what hides them. */
+    const open = sessionsForDates({ ...weekly, closures: [] }, dates(2026, 12));
+    assert.equal(open.filter((x) => x.id.startsWith("weekly") && x.date >= "2026-12-22").length, 10);
+    /* The published schedule: its recurring records are not edited to hide anything, and the real classes skip the closure. */
+    assert(schedule.classes.every((x) => !Array.isArray(x) && !x.cancelledDates?.length));
+    const real = sessionsForDates(schedule, [...dates(2026, 12), ...dates(2027, 1)]);
+    assert(real.length > 0);
+    assert.equal(real.filter((x) => x.date >= "2026-12-22" && x.date <= "2027-01-10").length, 0);
+    assert(real.some((x) => x.date === "2026-12-21" || x.date === "2026-12-17"));
+    assert(real.some((x) => x.date === "2027-01-12"));
+});
+
+test("Maggie’s Cats stays in the calendar through the closure: 18 performances, one entry each, linked to the event page", () => {
+    const maggies = projected.filter((x) => x.href?.startsWith("/events/maggies-cats-christmas-family-show"));
+    assert.equal(maggies.length, 18);
+    assert.equal(new Set(maggies.map((x) => x.id)).size, 18);
+    assert.deepEqual(
+        [...new Set(maggies.map((x) => x.date))].sort(),
+        ["2026-12-05", "2026-12-06", "2026-12-12", "2026-12-13", "2026-12-19", "2026-12-20"],
+    );
+    for (const date of new Set(maggies.map((x) => x.date)))
+        assert.deepEqual(maggies.filter((x) => x.date === date).map((x) => x.start).sort(), ["11:00", "13:00", "15:00"]);
+    assert(maggies.every((x) => x.type === "event" && x.href!.includes("#session-")));
+    /* All six dates are before the closure, so the closure hides none of them. */
+    assert(maggies.every((x) => !closureOn(schedule.closures, x.date)));
+    const december = sessionsForDates(schedule, dates(2026, 12), projected);
+    assert.equal(december.filter((x) => x.href?.includes("maggies-cats")).length, 18);
+});
+
+test("the calendar shows the closure notice and marks every closed day", () => {
+    const source = readFileSync("src/components/timetable/ClassCalendar.tsx", "utf8");
+    assert.match(source, /className="calendar-closure"/);
+    assert.match(source, /<strong>Closed<\/strong>/);
+    assert.match(source, /closuresForDates\(schedule\.closures, displayDates\)/);
+    assert.match(source, /!visible\.length && !activeClosures\.length/);
+    assert.match(readFileSync("src/components/timetable/class-calendar.css", "utf8"), /\.closure-day/);
 });

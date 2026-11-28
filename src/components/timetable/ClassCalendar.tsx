@@ -13,12 +13,22 @@ import {
     canBookSession,
     sessionStatus,
 } from "@/lib/class-calendar/booking-status";
+import { londonDateKey } from "@/lib/class-calendar/current-month";
 import {
-    currentMonthDates,
-    londonDateKey,
-} from "@/lib/class-calendar/current-month";
+    calendarTitle,
+    canShift,
+    clampAnchor,
+    earliestRecordedDate,
+    historyBounds,
+    shiftAnchor,
+    visibleDates,
+    type CalendarLayout,
+    type CalendarMode,
+} from "@/lib/class-calendar/navigation";
 import { useNow } from "@/lib/class-calendar/use-now";
 import {
+    closureOn,
+    closuresForDates,
     filterSessions,
     sessionsForDates,
     type ActivityFilter,
@@ -43,16 +53,22 @@ const STYLE_FILTER_OPTIONS = [
 const LOAD_ERROR_MESSAGE =
     "Regular classes could not be loaded. Published events are shown below where available. Please contact us for the full timetable.";
 const EMPTY_FILTER_MESSAGE =
-    "No scheduled activities match this period and filters. Change your filters to see other activities this month.";
+    "No scheduled activities match this period and filters. Change your filters to see other activities in this period.";
 
 function dateKey(date: Date): string {
     return date.toISOString().slice(0, 10);
 }
 
+/**
+ * One calendar for both pages. `mode="home"` shows only the current London month and has no navigation;
+ * `mode="timetable"` opens on the current month and can be browsed to any other month or week.
+ */
 export function ClassCalendar({
     eventSessions = [],
+    mode,
 }: {
     eventSessions?: CalendarSession[];
+    mode: CalendarMode;
 }) {
     const now = useNow();
     const sectionRef = useRef<HTMLElement>(null);
@@ -60,22 +76,38 @@ export function ClassCalendar({
         classes: [],
         datedClasses: [],
     });
-    const [layout, setLayout] = useState<"week" | "month" | "list">("month");
+    const [layout, setLayout] = useState<CalendarLayout>("month");
     const [typeFilter, setTypeFilter] = useState<ActivityFilter>("all");
     const [dayFilter, setDayFilter] = useState("all");
     const [styleFilter, setStyleFilter] = useState("all");
     const todayKey = now ? londonDateKey(now) : null;
+    /* null follows today, so the calendar moves to a new month by itself; browsing sets a date, and Today clears it. */
+    const [browsedKey, setBrowsedKey] = useState<string | null>(null);
     const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
         "loading",
     );
-
-    const displayDates = useMemo(
-        () => (todayKey ? currentMonthDates(todayKey, layout) : []),
-        [layout, todayKey],
+    /* The Timetable page can go back as far as the earliest confirmed record (the August 2026 pre-opening event), no further. */
+    const bounds = useMemo(
+        () =>
+            mode === "timetable"
+                ? historyBounds(earliestRecordedDate(schedule, eventSessions))
+                : undefined,
+        [mode, schedule, eventSessions],
     );
-    const today = useMemo(
-        () => (todayKey ? new Date(`${todayKey}T00:00:00Z`) : null),
-        [todayKey],
+    const rawAnchorKey = mode === "home" ? todayKey : (browsedKey ?? todayKey);
+    /* Clamped here, so switching between Month, Week and List can never show an earlier period. */
+    const anchorKey = rawAnchorKey
+        ? clampAnchor(rawAnchorKey, layout, bounds)
+        : null;
+
+    /* Only the dates on screen are generated (one month or one week), never the whole year. */
+    const displayDates = useMemo(
+        () => (anchorKey ? visibleDates(anchorKey, layout, mode) : []),
+        [anchorKey, layout, mode],
+    );
+    const title = useMemo(
+        () => calendarTitle(displayDates, layout, mode),
+        [displayDates, layout, mode],
     );
 
     useEffect(() => {
@@ -88,7 +120,8 @@ export function ClassCalendar({
                 if (
                     !Array.isArray(d.classes) ||
                     (d.datedClasses !== undefined &&
-                        !Array.isArray(d.datedClasses))
+                        !Array.isArray(d.datedClasses)) ||
+                    (d.closures !== undefined && !Array.isArray(d.closures))
                 )
                     throw new Error("Invalid schedule format");
                 setSchedule(d);
@@ -115,6 +148,12 @@ export function ClassCalendar({
         ],
     );
 
+    /* Closures that touch the dates on screen: shown once above the calendar and marked on each closed day. */
+    const activeClosures = useMemo(
+        () => closuresForDates(schedule.closures, displayDates),
+        [schedule.closures, displayDates],
+    );
+
     const resultCountText =
         loadState === "error"
             ? `${visible.length} activities shown · class data unavailable`
@@ -131,9 +170,9 @@ export function ClassCalendar({
     }, [layout, dayFilter]);
 
     const dayColumns = useMemo(() => {
-        if (loadState === "loading" || !today)
+        if (loadState === "loading" || !anchorKey)
             return <p className="calendar-empty">Loading timetable…</p>;
-        if (!visible.length)
+        if (!visible.length && !activeClosures.length)
             return <p className="calendar-empty">{EMPTY_FILTER_MESSAGE}</p>;
         const columns: ReactNode[] = [];
         if (layout === "month" && dayFilter === "all") {
@@ -153,6 +192,8 @@ export function ClassCalendar({
             const name = CLASS_CALENDAR_DAYS[i];
             if (dayFilter !== "all" && Number(dayFilter) !== i) return;
             const items = visible.filter((e) => e.date === dateKey(date));
+            const closure = closureOn(schedule.closures, dateKey(date));
+            /* The list view skips quiet days; a closed day is covered by the notice above the list. */
             if (layout === "list" && !items.length) return;
             const dayNum = date.getUTCDate();
             const month = CLASS_CALENDAR_MONTHS[date.getUTCMonth()];
@@ -169,6 +210,15 @@ export function ClassCalendar({
                             {name.slice(0, 3)} {dayNum}
                         </time>
                     </h3>
+                    {closure && (
+                        <p
+                            className="closure-day"
+                            data-closure-date={dateKey(date)}
+                        >
+                            <strong>Closed</strong>
+                            <span>{closure.name}</span>
+                        </p>
+                    )}
                     {items.map((e) => {
                         const bookable = now !== null && canBookSession(e, now);
                         const status = now ? sessionStatus(e, now) : "unknown";
@@ -302,6 +352,11 @@ export function ClassCalendar({
                                         {e.occupancyEnd ?? e.end}
                                     </span>
                                 )}
+                                {status === "ended" && (
+                                    <span className="session-kind">
+                                        Past event
+                                    </span>
+                                )}
                                 <span className="session-action">
                                     Event details →
                                 </span>
@@ -364,12 +419,14 @@ export function ClassCalendar({
         });
         return columns;
     }, [
+        activeClosures,
+        schedule.closures,
         dayFilter,
         layout,
         loadState,
         visible,
         displayDates,
-        today,
+        anchorKey,
         todayKey,
         now,
     ]);
@@ -380,15 +437,57 @@ export function ClassCalendar({
             <div className="calendar-panel">
                 <div className="calendar-toolbar">
                     <div>
-                        <h2 className="calendar-month-title">
-                            {today
-                                ? CLASS_CALENDAR_MONTHS[today.getUTCMonth()]
-                                : "Timetable"}
+                        <h2
+                            className="calendar-month-title"
+                            aria-live="polite"
+                        >
+                            {title.main}
                             <span className="calendar-month-year">
-                                {today?.getUTCFullYear()}
+                                {title.year}
                             </span>
                         </h2>
                     </div>
+                    {mode === "timetable" && anchorKey && (
+                        <div
+                            className="calendar-nav"
+                            role="group"
+                            aria-label="Browse the timetable"
+                        >
+                            <button
+                                type="button"
+                                id="previous-period"
+                                disabled={!canShift(anchorKey, layout, -1, bounds)}
+                                onClick={() =>
+                                    setBrowsedKey(
+                                        shiftAnchor(anchorKey, layout, -1),
+                                    )
+                                }
+                            >
+                                <span aria-hidden="true">←</span>{" "}
+                                {layout === "week" ? "Previous week" : "Previous month"}
+                            </button>
+                            <button
+                                type="button"
+                                id="today-button"
+                                disabled={browsedKey === null}
+                                onClick={() => setBrowsedKey(null)}
+                            >
+                                Today
+                            </button>
+                            <button
+                                type="button"
+                                id="next-period"
+                                onClick={() =>
+                                    setBrowsedKey(
+                                        shiftAnchor(anchorKey, layout, 1),
+                                    )
+                                }
+                            >
+                                {layout === "week" ? "Next week" : "Next month"}{" "}
+                                <span aria-hidden="true">→</span>
+                            </button>
+                        </div>
+                    )}
                     <div
                         className="view-buttons"
                         role="group"
@@ -479,6 +578,17 @@ export function ClassCalendar({
                         {LOAD_ERROR_MESSAGE}
                     </p>
                 )}
+                {activeClosures.map((closure) => (
+                    <div
+                        key={closure.id}
+                        className="calendar-closure"
+                        role="note"
+                        aria-label={closure.name}
+                    >
+                        <strong>{closure.name}</strong>
+                        <p>{closure.message}</p>
+                    </div>
+                ))}
                 <div id="calendar" className={gridClassName}>
                     {dayColumns}
                 </div>
@@ -487,15 +597,31 @@ export function ClassCalendar({
                     choices. For help booking, email
                     info@countyhalldancecentre.com.
                 </noscript>
+                {mode === "timetable" && (
+                    <p className="calendar-disclaimer">
+                        Class times are subject to change. Please check the
+                        timetable before your visit.
+                    </p>
+                )}
                 <div className="calendar-footer">
                     <span>All times are London time.</span>
-                    <button
-                        className="button"
-                        type="button"
-                        data-book="Current classes"
-                    >
-                        Upcoming dates &amp; booking ↗
-                    </button>
+                    <div className="calendar-footer-actions">
+                        {mode === "home" && (
+                            <Link
+                                href="/timetable"
+                                className="calendar-footer-link"
+                            >
+                                View Full Timetable <span aria-hidden="true">→</span>
+                            </Link>
+                        )}
+                        <button
+                            className="button"
+                            type="button"
+                            data-book="Current classes"
+                        >
+                            Upcoming dates &amp; booking ↗
+                        </button>
+                    </div>
                 </div>
             </div>
             </Container>

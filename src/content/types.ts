@@ -85,8 +85,10 @@ export type EventSession = EventAttribution & {
 export type CastMember = {
     name: string;
     role: string;
-    /** Optional headshot, shown at 3:4. Without it the card shows a "Photo coming soon" placeholder. */
+    /** Optional photograph, shown at 2:3. Without one the card shows a festive card (if given) or a "Photo coming soon" placeholder of the same size. */
     image?: ImageAsset;
+    /** Short text for the festive illustrated card shown instead of a photograph. */
+    festiveCard?: { heading: string; text: string };
 };
 
 /** Own-layout show page. Copy is written by the organiser; paragraphs are separate strings. Wrap a phrase in ** for bold. */

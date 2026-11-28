@@ -5,7 +5,7 @@ This report supersedes the earlier external-venue inclusion rule. Work was perfo
 ## Current behaviour
 
 - Trial Week (14–20 September): 13 one-off classes exactly matching the supplied table. No regular classes before 14 September.
-- Transition (21–30 September): Chinese Dance Class 1 on Thursday 24 September, 19:30–20:00; Soft Training, 20:00–21:30. No other historical starts inferred.
+- 21–30 September: no recorded class. (Superseded 28 November 2026: two Chinese Dance entries on Thursday 24 September were removed. They had been inferred from a ClassManager package start date, which is not attendance evidence, and the 19:30 start came from the same listing that was later confirmed wrong.)
 - October: 12 weekly patterns, bounded to 1–31 October; 54 class occurrences. With school events there are 59 calendar entries.
 - November: existing eight weekly classes retained, plus Saturday Yoga 13:00–14:30 and the three dated workshops. 39 total entries; every current weekly record is bounded through 30 November.
 - December: no confirmed published schedule. A blank calendar is not a statement that classes have stopped permanently or that rooms are available.
