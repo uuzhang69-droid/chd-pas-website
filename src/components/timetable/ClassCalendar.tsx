@@ -20,11 +20,14 @@ import {
     clampAnchor,
     earliestRecordedDate,
     historyBounds,
+    isOutsideMonth,
     shiftAnchor,
+    spansMonths,
     visibleDates,
     type CalendarLayout,
     type CalendarMode,
 } from "@/lib/class-calendar/navigation";
+import { emptyState } from "@/lib/class-calendar/empty-state";
 import { useNow } from "@/lib/class-calendar/use-now";
 import {
     closureOn,
@@ -52,8 +55,6 @@ const STYLE_FILTER_OPTIONS = [
 ] as const;
 const LOAD_ERROR_MESSAGE =
     "Regular classes could not be loaded. Published events are shown below where available. Please contact us for the full timetable.";
-const EMPTY_FILTER_MESSAGE =
-    "No scheduled activities match this period and filters. Change your filters to see other activities in this period.";
 
 function dateKey(date: Date): string {
     return date.toISOString().slice(0, 10);
@@ -106,8 +107,8 @@ export function ClassCalendar({
         [anchorKey, layout, mode],
     );
     const title = useMemo(
-        () => calendarTitle(displayDates, layout, mode),
-        [displayDates, layout, mode],
+        () => calendarTitle(displayDates, layout, anchorKey ?? ""),
+        [displayDates, layout, anchorKey],
     );
 
     useEffect(() => {
@@ -130,22 +131,14 @@ export function ClassCalendar({
             .catch(() => setLoadState("error"));
     }, []);
 
+    /* Everything scheduled in the dates on screen, before the filters: it tells "nothing is scheduled" from "the filters hide it". */
+    const scheduled = useMemo(
+        () => sessionsForDates(schedule, displayDates, eventSessions),
+        [schedule, displayDates, eventSessions],
+    );
     const visible = useMemo(
-        () =>
-            filterSessions(
-                sessionsForDates(schedule, displayDates, eventSessions),
-                typeFilter,
-                dayFilter,
-                styleFilter,
-            ),
-        [
-            schedule,
-            displayDates,
-            eventSessions,
-            typeFilter,
-            dayFilter,
-            styleFilter,
-        ],
+        () => filterSessions(scheduled, typeFilter, dayFilter, styleFilter),
+        [scheduled, typeFilter, dayFilter, styleFilter],
     );
 
     /* Closures that touch the dates on screen: shown once above the calendar and marked on each closed day. */
@@ -165,6 +158,7 @@ export function ClassCalendar({
         const parts = ["calendar-grid"];
         if (layout === "list") parts.push("list-layout");
         if (layout === "month") parts.push("month-layout");
+        if (layout === "week") parts.push("week-layout");
         if (dayFilter !== "all") parts.push("one-day");
         return parts.join(" ");
     }, [layout, dayFilter]);
@@ -172,9 +166,34 @@ export function ClassCalendar({
     const dayColumns = useMemo(() => {
         if (loadState === "loading" || !anchorKey)
             return <p className="calendar-empty">Loading timetable…</p>;
-        if (!visible.length && !activeClosures.length)
-            return <p className="calendar-empty">{EMPTY_FILTER_MESSAGE}</p>;
+        const empty = emptyState({
+            mode,
+            layout,
+            scheduled: scheduled.length,
+            shown: visible.length,
+            closed: activeClosures.length > 0,
+        });
+        if (empty && !activeClosures.length)
+            return (
+                <div className="calendar-empty" data-empty-kind={empty.kind}>
+                    <h3 className="calendar-empty-heading">{empty.heading}</h3>
+                    <p>{empty.message}</p>
+                </div>
+            );
         const columns: ReactNode[] = [];
+        /* Filters hid everything but the school is closed on some of these days: say so, and still show the closed days. */
+        if (empty)
+            columns.push(
+                <div
+                    className="calendar-empty"
+                    data-empty-kind={empty.kind}
+                    key="empty-state"
+                >
+                    <h3 className="calendar-empty-heading">{empty.heading}</h3>
+                    <p>{empty.message}</p>
+                </div>,
+            );
+        const crossMonth = spansMonths(displayDates);
         if (layout === "month" && dayFilter === "all") {
             const padding = (displayDates[0].getUTCDay() + 6) % 7;
             for (let i = 0; i < padding; i++) {
@@ -198,8 +217,24 @@ export function ClassCalendar({
             const dayNum = date.getUTCDate();
             const month = CLASS_CALENDAR_MONTHS[date.getUTCMonth()];
             const year = date.getUTCFullYear();
+            /* A day of a neighbouring month is real and fully shown; only its date label is quieter. */
+            const outside =
+                layout === "month" && isOutsideMonth(date, anchorKey);
+            /* When the view crosses a month, the first day and every 1st say their month, so "Tue 1" is never ambiguous. */
+            const showMonth =
+                crossMonth &&
+                (date === displayDates[0] || dayNum === 1) &&
+                layout !== "list";
             columns.push(
-                <section className="calendar-day" key={dateKey(date)}>
+                <section
+                    className={
+                        outside
+                            ? "calendar-day calendar-day-outside"
+                            : "calendar-day"
+                    }
+                    data-outside-month={outside ? "true" : undefined}
+                    key={dateKey(date)}
+                >
                     <h3>
                         <time
                             dateTime={dateKey(date)}
@@ -208,6 +243,7 @@ export function ClassCalendar({
                             }
                         >
                             {name.slice(0, 3)} {dayNum}
+                            {showMonth ? ` ${month.slice(0, 3)}` : ""}
                         </time>
                     </h3>
                     {closure && (
@@ -424,6 +460,8 @@ export function ClassCalendar({
         dayFilter,
         layout,
         loadState,
+        mode,
+        scheduled,
         visible,
         displayDates,
         anchorKey,
@@ -441,10 +479,15 @@ export function ClassCalendar({
                             className="calendar-month-title"
                             aria-live="polite"
                         >
-                            {title.main}
-                            <span className="calendar-month-year">
-                                {title.year}
+                            <span>
+                                {title.main}
+                                {title.year ? " " : ""}
                             </span>
+                            {title.year && (
+                                <span className="calendar-month-year">
+                                    {title.year}
+                                </span>
+                            )}
                         </h2>
                     </div>
                     {mode === "timetable" && anchorKey && (

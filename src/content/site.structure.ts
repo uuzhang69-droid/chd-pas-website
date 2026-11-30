@@ -506,8 +506,8 @@ export const siteStructure = {
             newcomerNote: "@@COPY:pages.timetable.newcomernote",
             helpLinks: [
                 {
-                    label: "@@COPY:pages.timetable.helplinks.browse_courses.label",
-                    href: "/courses",
+                    label: "@@COPY:pages.timetable.helplinks.browse_classes.label",
+                    href: "/classes-info",
                 },
                 {
                     label: "@@COPY:pages.timetable.helplinks.contact_us.label",

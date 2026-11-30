@@ -713,3 +713,51 @@
     gap: 12px;
   }
 }
+
+/* ---------- Complete weeks, headings and empty states ---------- */
+
+/* The heading may be a long week range ("28 December 2026 – 3 January 2027"): let it wrap instead of overflowing. */
+.calendar-month-title {
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A day that belongs to the neighbouring month (homepage Month view): only the date label and the cell are quieter.
+   The activity cards keep their usual colours and are not dimmed, because those activities are genuinely coming up. */
+.class-calendar-section .calendar-day-outside {
+  background: rgba(90, 31, 43, 0.035);
+}
+.class-calendar-section .calendar-day-outside h3 time:not([aria-current="date"]) {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* A complete week on a phone: seven columns are far too narrow to read, so the days stack, as in the Month view. */
+@media (max-width: 700px) {
+  .class-calendar-section .calendar-grid.week-layout {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: visible;
+  }
+  .class-calendar-section .week-layout .calendar-day {
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+  }
+  .class-calendar-section .week-layout .calendar-day h3 {
+    text-align: left;
+  }
+}
+
+/* The "nothing to show" message. */
+.class-calendar-section .calendar-empty .calendar-empty-heading {
+  margin: 0 0 8px;
+  font: 600 16px var(--font-montserrat), Montserrat, Arial, sans-serif;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+.class-calendar-section .calendar-empty p {
+  margin: 0;
+}

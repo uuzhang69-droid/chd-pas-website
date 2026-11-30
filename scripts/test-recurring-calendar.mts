@@ -306,7 +306,11 @@ test("recurring times are London wall-clock times across the March and October c
 });
 
 test("the current month is the London month, not the UTC or browser month", () => {
-    const month = (iso: string) => keys(visibleDates(londonDateKey(new Date(iso)), "month", "home"));
+    /* The days of the month itself (the homepage Month view also shows the neighbouring days of its first and last week). */
+    const month = (iso: string) => {
+        const anchor = londonDateKey(new Date(iso));
+        return keys(visibleDates(anchor, "month", "home")).filter((date) => date.slice(0, 7) === anchor.slice(0, 7));
+    };
     /* 23:30 UTC on the last day of a BST month is already the next month in London. */
     assert.equal(month("2027-06-30T23:30:00Z")[0], "2027-07-01");
     assert.equal(month("2027-03-31T23:30:00Z")[0], "2027-04-01");
@@ -319,16 +323,25 @@ test("the current month is the London month, not the UTC or browser month", () =
     assert.equal(londonDateKey(new Date("2027-03-28T00:59:00Z")), "2027-03-28");
 });
 
-test("the homepage calendar is limited to the current month in every layout and has no browsing", () => {
-    for (const anchor of ["2026-12-30", "2027-01-02", "2027-03-28", "2027-02-14"])
-        for (const layout of ["month", "list", "week"] as const) {
-            const dates = keys(visibleDates(anchor, layout, "home"));
-            assert(dates.length > 0);
-            assert(dates.every((date) => date.slice(0, 7) === anchor.slice(0, 7)), `${anchor} ${layout}`);
-        }
-    /* A week that crosses into another month is clipped to this month. */
-    assert.deepEqual(keys(visibleDates("2026-12-30", "week", "home")), ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"]);
-    assert.deepEqual(keys(visibleDates("2027-01-02", "week", "home")), ["2027-01-01", "2027-01-02", "2027-01-03"]);
+test("the homepage calendar is always the current month (as complete weeks) or the current week, and has no browsing", () => {
+    for (const anchor of ["2026-12-30", "2027-01-02", "2027-03-28", "2027-02-14"]) {
+        /* List: the current month only. */
+        const list = keys(visibleDates(anchor, "list", "home"));
+        assert(list.every((date) => date.slice(0, 7) === anchor.slice(0, 7)), `${anchor} list`);
+        /* Month: the whole month, in complete Monday to Sunday weeks. */
+        const month = visibleDates(anchor, "month", "home");
+        assert.equal(month.length % 7, 0, `${anchor} month is whole weeks`);
+        assert.equal(month[0].getUTCDay(), 1, `${anchor} month starts on a Monday`);
+        assert.equal(month[month.length - 1].getUTCDay(), 0, `${anchor} month ends on a Sunday`);
+        assert(list.every((date) => keys(month).includes(date)), `${anchor} month contains every day of its month`);
+        /* Week: the complete current week, whatever months it spans. */
+        const week = visibleDates(anchor, "week", "home");
+        assert.equal(week.length, 7);
+        assert(keys(week).includes(anchor));
+    }
+    /* A week that crosses into another month or year is shown complete, not clipped. */
+    assert.deepEqual(keys(visibleDates("2026-12-30", "week", "home")), ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+    assert.deepEqual(keys(visibleDates("2027-01-02", "week", "home")), ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
     const calendar = readFileSync("src/components/timetable/ClassCalendar.tsx", "utf8");
     assert.match(calendar, /const rawAnchorKey = mode === "home" \? todayKey : \(browsedKey \?\? todayKey\)/);
     assert.match(calendar, /\{mode === "timetable" && anchorKey && \(\s*<div\s+className="calendar-nav"/);
@@ -373,21 +386,24 @@ test("the Timetable page opens on the current month and browses by month and by 
     ]);
     assert.equal(keys(visibleDates("2027-02-17", "month", "timetable")).length, 28);
     assert.equal(keys(visibleDates("2028-02-17", "list", "timetable")).length, 29);
-    assert.deepEqual(calendarTitle(visibleDates("2026-12-15", "month", "timetable"), "month", "timetable"), { main: "December", year: "2026" });
-    assert.deepEqual(calendarTitle(visibleDates("2026-12-30", "week", "timetable"), "week", "timetable"), { main: "28 December 2026 to 3 January", year: "2027" });
-    assert.deepEqual(calendarTitle(visibleDates("2027-02-17", "week", "timetable"), "week", "timetable"), { main: "15 to 21 February", year: "2027" });
-    assert.doesNotMatch(JSON.stringify(calendarTitle(visibleDates("2027-02-17", "week", "timetable"), "week", "timetable")), /[–—]/);
+    assert.deepEqual(calendarTitle(visibleDates("2026-12-15", "month", "timetable"), "month", "2026-12-15"), { main: "December", year: "2026" });
+    assert.deepEqual(calendarTitle(visibleDates("2026-12-30", "week", "timetable"), "week", "2026-12-30"), { main: "28 December 2026 – 3 January 2027" });
+    assert.deepEqual(calendarTitle(visibleDates("2027-02-17", "week", "timetable"), "week", "2027-02-17"), { main: "15–21 February 2027" });
 });
 
 test("browsing shows the right schedule, closures and filters in each month, generating only the dates on screen", () => {
     const view = (anchor: string) => visibleDates(anchor, "month", "timetable");
     const sessions = (anchor: string) => sessionsForDates(schedule, view(anchor), projected);
+    /* The month's own days only: the Month view also shows the neighbouring days of its first and last week. */
+    const own = (anchor: string) => sessions(anchor).filter((x) => x.date.slice(0, 7) === anchor.slice(0, 7));
     /* Past, present and future months. */
-    assert.equal(sessions("2026-10-10").filter((x) => !isOngoing(x) && x.type === "class").length, 54);
-    assert.equal(sessions("2026-11-10").filter((x) => isOngoing(x)).length, 0);
-    assert.equal(sessions("2026-12-10").filter((x) => isOngoing(x)).length, 24);
-    assert.equal(sessions("2027-01-10").filter((x) => isOngoing(x)).length, 27);
-    assert.equal(sessions("2027-02-10").filter((x) => isOngoing(x)).length, expected("2027-02-01", "2027-02-28").length);
+    assert.equal(own("2026-10-10").filter((x) => !isOngoing(x) && x.type === "class").length, 54);
+    assert.equal(own("2026-11-10").filter((x) => isOngoing(x)).length, 0);
+    assert.equal(own("2026-12-10").filter((x) => isOngoing(x)).length, 24);
+    assert.equal(own("2027-01-10").filter((x) => isOngoing(x)).length, 27);
+    assert.equal(own("2027-02-10").filter((x) => isOngoing(x)).length, expected("2027-02-01", "2027-02-28").length);
+    /* The November view also shows the first week of December: the real ongoing classes of 1 to 6 December. */
+    assert.equal(sessions("2026-11-10").filter((x) => isOngoing(x)).length, expected("2026-12-01", "2026-12-06").length);
     /* Only the dates on screen are generated. */
     for (const anchor of ["2026-12-10", "2027-01-10", "2027-02-10", "2027-07-10"]) {
         const dates = new Set(keys(view(anchor)));
@@ -400,8 +416,11 @@ test("browsing shows the right schedule, closures and filters in each month, gen
     assert.equal(closuresForDates(schedule.closures, view("2026-12-10")).length, 1);
     assert.equal(closuresForDates(schedule.closures, view("2027-01-10")).length, 1);
     assert.equal(closuresForDates(schedule.closures, view("2027-02-10")).length, 0);
-    assert.equal(keys(view("2027-01-10")).filter((date) => closed(date)).length, 10);
-    assert.equal(keys(view("2026-12-10")).filter((date) => closed(date)).length, 10);
+    /* The January view starts on Monday 28 December and the December view ends on Sunday 3 January, so both show closed days of the other month. */
+    assert.equal(keys(view("2027-01-10")).filter((date) => closed(date)).length, 14);
+    assert.equal(keys(view("2026-12-10")).filter((date) => closed(date)).length, 13);
+    assert.equal(keys(view("2027-01-10")).filter((date) => closed(date) && date.startsWith("2027-01")).length, 10);
+    assert.equal(keys(view("2026-12-10")).filter((date) => closed(date) && date.startsWith("2026-12")).length, 10);
     /* Filters work in any month. */
     const chinese = filterSessions(sessions("2027-01-10"), "all", "all", "Chinese Dance");
     assert.deepEqual(chinese.map((x) => x.date), ["2027-01-14", "2027-01-14", "2027-01-21", "2027-01-21", "2027-01-28", "2027-01-28"]);
@@ -486,10 +505,13 @@ test("switching between Month, Week and List can never show anything before the 
     for (const anchor of allDays("2026-06-01", "2026-09-30")) {
         for (const layout of layouts) {
             const clamped = clampAnchor(anchor, layout, bounds);
-            const dates = keys(visibleDates(clamped, layout, "timetable"));
+            const shown = keys(visibleDates(clamped, layout, "timetable"));
             const lower = layout === "week" ? "2026-08-03" : "2026-08-01";
+            /* The Month view also shows the empty days of the first week (27 to 31 July); the month and the history still start in August. */
+            const dates = layout === "month" ? shown.filter((date) => date.slice(0, 7) === clamped.slice(0, 7)) : shown;
             assert(dates.every((date) => date >= "2026-08-01"), `${anchor} ${layout} shows only August onwards`);
             assert(dates[0] >= lower, `${anchor} ${layout}`);
+            assert.deepEqual(sessionsForDates(schedule, shown.map((date) => new Date(`${date}T00:00:00Z`)), projected).filter((item) => item.date < "2026-08-08"), [], `${anchor} ${layout}: nothing before the first record`);
         }
     }
     assert.equal(clampAnchor("2026-07-15", "month", bounds), "2026-08-01");
@@ -681,11 +703,16 @@ test("past event pages stay available, and ended performances no longer offer bo
     assert.match(readFileSync("src/components/timetable/ClassCalendar.tsx", "utf8"), /status === "ended" && \(\s*<span className="session-kind">\s*Past event/);
 });
 
-test("the homepage is still limited to the current month and never opens the history", () => {
-    for (const layout of ["month", "week", "list"] as const) {
-        const dates = keys(visibleDates("2026-08-10", layout, "home"));
-        assert(dates.every((date) => date.startsWith("2026-08")), layout);
-    }
+test("the homepage still never opens the history: neighbouring days before the first record show no activities", () => {
+    /* August 2026 is the first month with records. Its first week starts on Monday 27 July, which is real but empty. */
+    const month = visibleDates("2026-08-10", "month", "home");
+    assert.equal(keys(month)[0], "2026-07-27");
+    assert.equal(keys(visibleDates("2026-08-10", "list", "home"))[0], "2026-08-01");
+    const earliest = earliestRecordedDate(schedule, projected);
+    const sessions = sessionsForDates(schedule, month, projected);
+    assert.ok(earliest);
+    assert.ok(sessions.every((session) => session.date >= earliest), "nothing is invented before the earliest record");
+    assert.deepEqual(sessions.filter((session) => session.date < "2026-08-01"), []);
     const calendar = readFileSync("src/components/timetable/ClassCalendar.tsx", "utf8");
     assert.match(calendar, /mode === "home" \? todayKey/);
     assert.equal(calendar.split("canShift(").length - 1, 1);

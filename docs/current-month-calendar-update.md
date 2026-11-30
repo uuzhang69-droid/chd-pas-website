@@ -53,3 +53,7 @@
 - `src/lib/class-calendar/sessions.ts`
 - `src/lib/class-calendar/use-now.ts`
 
+
+## Update 30 November 2026: complete weeks on the homepage
+- The homepage Month view now shows complete Monday-to-Sunday weeks (for November 2026 the last row is Monday 30 November to Sunday 6 December), with real activities on the neighbouring-month days; its Week view is the complete current week even across a month or year boundary. It still follows the Europe/London date automatically and still has no month or week browsing. The earlier note that adjacent-month dates are never shown is superseded for the first and last week of the displayed month. The Timetable page Month view later received the same complete weeks (same implementation), keeping its browsing and its August 2026 history boundary. See `docs/timetable-maintenance.md`.
+- The empty message now says whether nothing is scheduled or the filters hide everything, and the Timetable page CTA is "Browse Classes" (`/classes-info`).

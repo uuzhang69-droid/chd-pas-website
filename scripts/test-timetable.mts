@@ -634,6 +634,6 @@ test("the calendar shows the closure notice and marks every closed day", () => {
     assert.match(source, /className="calendar-closure"/);
     assert.match(source, /<strong>Closed<\/strong>/);
     assert.match(source, /closuresForDates\(schedule\.closures, displayDates\)/);
-    assert.match(source, /!visible\.length && !activeClosures\.length/);
+    assert.match(source, /empty && !activeClosures\.length/);
     assert.match(readFileSync("src/components/timetable/class-calendar.css", "utf8"), /\.closure-day/);
 });

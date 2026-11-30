@@ -141,7 +141,7 @@ For a single one-off class or workshop with no page, add it to `datedClasses` wi
 - **Do not rename** record `id`s. Calendar entries and event links are built from them.
 - **Past events keep their pages.** An event that has ended shows "Past Event" and no booking buttons, and its sessions stay on the calendar, marked "Past event". Do not delete its page or its sessions.
 - The Timetable page can be browsed back to the **month of the earliest record** (August 2026 today). That limit comes from the data. If an earlier record is ever added, the page can go back that far; there is no date to change by hand. There is no last month in the future.
-- The homepage always shows only the current London month.
+- The homepage always follows the current London date and offers no browsing. Its Month view (the same on the Timetable page) is the month as complete Monday-to-Sunday weeks (the days of the neighbouring months in the first and last week are real dates and show their real activities, with quieter date labels); its Week view is the complete current Monday-to-Sunday week, across a month or year boundary; its List view is the current month only. Headings: "November 2026" for a month, "23–29 November 2026", "30 November – 6 December 2026" or "28 December 2026 – 3 January 2027" for a week. The Timetable page shows the same complete weeks in its Month view and the same headings, and keeps its own browsing (Previous, Today, Next) back to the earliest record in August 2026; the neighbouring days at the edge of a month are only drawn, they never allow browsing into an earlier month.
 
 ## Checks after a change
 

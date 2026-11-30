@@ -1355,7 +1355,7 @@ export const copy = {
         "Private lesson for wedding preparation",
     "pages.privatelessons.sections.wedding.title": "First Wedding Dance",
     "pages.timetable.booking.description":
-        "Browse weekly and monthly classes below. For course enrolment, visit our courses page.",
+        "Browse weekly and monthly classes below. Explore our classes to find out more about each dance style and how to join.",
     "pages.timetable.booking.image.alt":
         "Class schedule for 14 to 20 September 2026 at County Hall Dance & Performing Arts School",
     "pages.timetable.booking.placeholderhint":
@@ -1364,7 +1364,7 @@ export const copy = {
     "pages.timetable.booking.providernote":
         "Real-time booking is handled by our external provider. CHDPAS does not process class payments on this website.",
     "pages.timetable.booking.title": "Class timetable",
-    "pages.timetable.helplinks.browse_courses.label": "Browse courses",
+    "pages.timetable.helplinks.browse_classes.label": "Browse Classes",
     "pages.timetable.helplinks.contact_us.label": "Contact us",
     "pages.timetable.hero.overline": "Plan your classes",
     "pages.timetable.hero.subtitle":
