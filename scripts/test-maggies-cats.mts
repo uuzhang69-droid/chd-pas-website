@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { siteContent } from "../src/content/site";
 import {
@@ -153,7 +153,9 @@ test("the promotional image is present at 2:1, is the only image, and the card u
     assert(existsSync(file));
     assert.equal(event.image.width! / event.image.height!, 2);
     assert.match(event.image.src, /maggies-cats-cover.jpg$/);
-    assert.equal(JSON.stringify(event).split("/images/").length - 1, 1);
+    /* The cover is the only promotional image; the cast photographs live in the cast section. */
+    const withoutCast = { ...event, showPage: { ...event.showPage, cast: undefined } };
+    assert.equal(JSON.stringify(withoutCast).split("/images/").length - 1, 1);
     const card = readFileSync("src/components/events/EventSummaryCard.tsx", "utf8");
     assert.match(card, /aspect-square/);
     assert.doesNotMatch(card, /aspect-video/);
@@ -179,7 +181,37 @@ test("sections follow the agreed order and the page has one h1", () => {
     assert.equal(page.split("<h1").length - 1, 1);
 });
 
-test("cast: four credited performers, no Swing, no contact details, optional headshot", () => {
+test("cast photographs: each cat has the supplied 2:3 photograph, Santa has a festive card, nothing is cropped", () => {
+    const cast = event.showPage!.cast;
+    const photos = Object.fromEntries(cast.members.map((m) => [m.role, m.image?.src.split("/").pop()]));
+    assert.deepEqual(photos, {
+        "Vivi Cat": "maggies-cats-vivi-cat-hannah-spiteri.jpg",
+        "Kiki Cat": "maggies-cats-kiki-cat-mae-meadows.jpg",
+        "Mika Cat": "maggies-cats-mika-cat-ayana-mon.jpg",
+        "Santa Claus": undefined,
+    });
+    for (const member of cast.members.filter((m) => m.image)) {
+        const image = member.image!;
+        assert(existsSync(`public${image.src}`), image.src);
+        assert.equal(image.width! / image.height!, 2 / 3, member.name);
+        assert(statSync(`public${image.src}`).size < 250_000, `${member.name} photo is already web sized`);
+        assert(image.src.startsWith("/images/events/2026/maggies-cats/"));
+        assert.match(image.alt, new RegExp(member.name));
+        assert.match(image.alt, new RegExp(member.role));
+        assert.doesNotMatch(image.alt, /photo|image|picture/i);
+    }
+    const santa = cast.members.find((m) => m.role === "Santa Claus")!;
+    assert.equal(santa.name, "Mark Janicello");
+    assert.deepEqual(santa.festiveCard, { heading: "A Christmas Surprise.", text: "See you at the show!" });
+    assert.doesNotMatch(JSON.stringify(santa), /secret/i);
+    const page = readFileSync("src/components/events/ChristmasShowPage.tsx", "utf8");
+    /* One card shape for every cast member: 2:3, the photographs' own ratio, with the name and role beneath. */
+    assert.equal(page.split("aspect-[2/3]").length - 1, 1);
+    assert.doesNotMatch(page, /aspect-\[3\/4\]/);
+    assert.match(page, /festiveCard/);
+});
+
+test("cast: four credited performers, no Swing, no contact details, photographs where supplied", () => {
     const cast = event.showPage!.cast;
     assert.deepEqual(
         cast.members.map((m) => [m.name, m.role]),
@@ -193,9 +225,8 @@ test("cast: four credited performers, no Swing, no contact details, optional hea
     assert.equal(cast.creativeTeam.name, "Roarrr Theatre");
     const json = JSON.stringify(cast);
     assert.doesNotMatch(json, /swing|@|she\/her|he\/him|they\/them/i);
-    for (const member of cast.members) assert.equal(member.image, undefined);
     const page = readFileSync("src/components/events/ChristmasShowPage.tsx", "utf8");
-    assert.match(page, /aspect-\[3\/4\]/);
+    /* A member with neither a photograph nor a festive card still gets the neutral placeholder. */
     assert.match(page, /Photo coming soon/);
     assert.match(page, /grid-cols-2[^"]*lg:grid-cols-4/);
 });

@@ -45,15 +45,49 @@ export const MAGGIES_CATS_GROUP_RATE = {
 } as const;
 
 /**
- * Cast, as credited by the organiser. To add a headshot later, give a member an `image`
- * (for example { src: `${IMAGE_DIR}/hannah-spiteri.jpg`, alt: "Hannah Spiteri", width: 600, height: 800 }).
- * The card then shows the photo at 3:4 instead of the "Photo coming soon" placeholder. No email addresses or pronouns here.
+ * Cast, as credited by the organiser. The three cats use the supplied 2:3 photographs, shown as supplied (no retouching).
+ * Santa Claus has no photograph, so his card shows a festive illustration with his name and role beneath it, like the others.
+ * No email addresses or pronouns here.
  */
 export const MAGGIES_CATS_CAST: CastMember[] = [
-    { name: "Hannah Spiteri", role: "Vivi Cat" },
-    { name: "Mae Meadows", role: "Kiki Cat" },
-    { name: "Ayana Mon", role: "Mika Cat" },
-    { name: "Mark Janicello", role: "Santa Claus" },
+    {
+        name: "Hannah Spiteri",
+        role: "Vivi Cat",
+        image: {
+            src: `${IMAGE_DIR}/maggies-cats-vivi-cat-hannah-spiteri.jpg`,
+            alt: "Hannah Spiteri as Vivi Cat, wearing orange cat ears and a pink velvet costume with white pompoms, a red bow and gold jingle bells",
+            width: 1000,
+            height: 1500,
+        },
+    },
+    {
+        name: "Mae Meadows",
+        role: "Kiki Cat",
+        image: {
+            src: `${IMAGE_DIR}/maggies-cats-kiki-cat-mae-meadows.jpg`,
+            alt: "Mae Meadows as Kiki Cat, wearing grey cat ears and a soft grey costume with white pompoms and a gold jingle bell",
+            width: 1000,
+            height: 1500,
+        },
+    },
+    {
+        name: "Ayana Mon",
+        role: "Mika Cat",
+        image: {
+            src: `${IMAGE_DIR}/maggies-cats-mika-cat-ayana-mon.jpg`,
+            alt: "Ayana Mon as Mika Cat, wearing white cat ears and a fluffy white costume with pink bows and gold jingle bells",
+            width: 1000,
+            height: 1500,
+        },
+    },
+    {
+        name: "Mark Janicello",
+        role: "Santa Claus",
+        festiveCard: {
+            heading: "A Christmas Surprise.",
+            text: "See you at the show!",
+        },
+    },
 ];
 
 const ABOUT = [

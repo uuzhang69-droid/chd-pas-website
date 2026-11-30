@@ -20,9 +20,16 @@ export type WeeklyClass = {
     end: string;
     name: string;
     style: string;
+    /** First date the record applies (inclusive). Leave out for a record that always applied. */
     startDate?: string;
+    /** Last date the record applies (inclusive). Leave out for an ongoing class: it simply keeps recurring. */
     endDate?: string;
+    /** A note for whoever maintains the timetable, for example why a record was corrected. It is never shown to visitors. */
+    note?: string;
+    /** One-day cancellations. */
     cancelledDates?: string[];
+    /** One-day time changes: the class still runs that day, at these times instead. */
+    timeChanges?: { date: string; start?: string; end?: string }[];
     type?: ActivityType;
     venueId?: string;
     spaceId?: string;
@@ -45,10 +52,45 @@ export type DatedClass = Omit<
     date: string;
     cancelled?: boolean;
 };
+/**
+ * A period when the school is closed, both dates included (London dates, YYYY-MM-DD).
+ * Regular weekly classes do not run on these dates and their records stay untouched.
+ * Dated one-off classes and events are not hidden: a special event stays unless it is cancelled itself.
+ */
+export type ClosurePeriod = {
+    id: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+    /** Public wording shown above the calendar while the period is on screen. */
+    message: string;
+};
 export type ScheduleData = {
     classes: (ScheduleEntry | WeeklyClass)[];
     datedClasses?: DatedClass[];
+    closures?: ClosurePeriod[];
 };
+
+/** The closure covering a date, if any. */
+export function closureOn(
+    closures: readonly ClosurePeriod[] | undefined,
+    date: string,
+): ClosurePeriod | undefined {
+    return closures?.find(
+        (closure) => date >= closure.startDate && date <= closure.endDate,
+    );
+}
+
+/** Closures that touch any of the given dates, in start order. */
+export function closuresForDates(
+    closures: readonly ClosurePeriod[] | undefined,
+    dates: readonly Date[],
+): ClosurePeriod[] {
+    const keys = dates.map((date) => date.toISOString().slice(0, 10));
+    return (closures ?? [])
+        .filter((closure) => keys.some((key) => closureOn([closure], key)))
+        .toSorted((a, b) => a.startDate.localeCompare(b.startDate));
+}
 export type CalendarSession = {
     id: string;
     date: string;
@@ -245,6 +287,8 @@ export function sessionsForDates(
     const keys = new Set(dates.map((date) => date.toISOString().slice(0, 10)));
     for (const date of keys) {
         const day = dayIndex(date);
+        /* Regular weekly classes do not run while the school is closed. */
+        const closed = closureOn(data.closures, date) !== undefined;
         const add = (item: WeeklyClass | DatedClass, id: string) => {
             if (
                 item.venueId &&
@@ -284,10 +328,23 @@ export function sessionsForDates(
                 item.day !== day ||
                 (item.startDate && date < item.startDate) ||
                 (item.endDate && date > item.endDate) ||
-                item.cancelledDates?.includes(date)
+                item.cancelledDates?.includes(date) ||
+                closed
             )
                 return;
-            add(item, `weekly-${item.id ?? index}-${date}`);
+            const change = item.timeChanges?.find(
+                (entry) => entry.date === date,
+            );
+            add(
+                change
+                    ? {
+                          ...item,
+                          start: change.start ?? item.start,
+                          end: change.end ?? item.end,
+                      }
+                    : item,
+                `weekly-${item.id ?? index}-${date}`,
+            );
         });
         (data.datedClasses ?? []).forEach((item, index) => {
             if (item.date === date && !item.cancelled)

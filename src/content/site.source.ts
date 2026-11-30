@@ -447,7 +447,7 @@ export const siteSource = {
                 overline: "Plan your classes",
                 title: "Timetable & Booking",
                 subtitle:
-                    "Browse this month’s classes, workshops and events. Dates follow London time. Check each event’s location and filter by type, day and style.",
+                    "Browse classes, workshops and events by month. Dates follow London time. Check each event’s location and filter by type, day and style.",
             } satisfies PageHeroContent,
             trial: {
                 id: "trial",
@@ -464,7 +464,7 @@ export const siteSource = {
             booking: {
                 title: "Class timetable",
                 description:
-                    "Browse weekly and monthly classes below. For course enrolment, visit our courses page.",
+                    "Browse weekly and monthly classes below. Explore our classes to find out more about each dance style and how to join.",
                 placeholderLabel: "Booking widget placeholder",
                 placeholderHint:
                     "Replace this container with your ClassForKids, bsport, or other embed code.",
@@ -489,7 +489,7 @@ export const siteSource = {
             newcomerNote:
                 "New to the Centre? Get in touch and we'll help you choose the right class. WeChat: 18518614868.",
             helpLinks: [
-                { label: "Browse courses", href: "/courses" },
+                { label: "Browse Classes", href: "/classes-info" },
                 { label: "Contact us", href: "/contact" },
             ] satisfies Link[],
         },

@@ -114,7 +114,11 @@ export default async function EventDetailPage({ params }: PageProps) {
                         { name: event.title, path: `/events/${slug}` },
                     ])}
                 />
-                <ChristmasShowPage event={event} show={event.showPage} />
+                <ChristmasShowPage
+                    event={event}
+                    show={event.showPage}
+                    isPast={isEventEnded(event)}
+                />
             </PageShell>
         );
     }

@@ -613,3 +613,151 @@
 .class-calendar-section .session-kind { font-size: 12px; line-height: 1.4; }
 .class-calendar-section div.session-card:hover { box-shadow: none; outline: none; }
 .class-calendar-section a.session-card:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
+
+/* ---------- School closure ---------- */
+.class-calendar-section .calendar-closure {
+  margin: 0 14px 14px;
+  padding: 14px 18px;
+  border: 1px solid #e2c8c8;
+  border-left: 4px solid var(--wine);
+  border-radius: 4px;
+  background: #f7e9ed;
+  color: var(--ink);
+}
+.class-calendar-section .calendar-closure strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--wine);
+}
+.class-calendar-section .calendar-closure p {
+  margin: 0;
+  font-size: 14px;
+}
+.class-calendar-section .closure-day {
+  margin: 0 0 10px;
+  padding: 9px 8px;
+  border: 1px dashed #bc8290;
+  border-radius: 4px;
+  background: #fbf3f4;
+  color: var(--wine);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.class-calendar-section .closure-day strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.class-calendar-section .closure-day span {
+  display: block;
+}
+
+/* ---------- Browsing the Timetable page ---------- */
+.class-calendar-section .calendar-toolbar {
+  flex-wrap: wrap;
+}
+.class-calendar-section .calendar-nav {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.class-calendar-section .calendar-nav button {
+  background: #fff;
+  color: var(--wine);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 9px 14px;
+  font-size: 14px;
+}
+.class-calendar-section .calendar-nav button:hover:not(:disabled) {
+  border-color: var(--wine);
+}
+.class-calendar-section .calendar-nav button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.6;
+}
+.class-calendar-section .calendar-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.class-calendar-section .calendar-footer-link {
+  color: var(--wine);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.class-calendar-section .calendar-footer-link:focus-visible {
+  outline: 3px solid var(--wine);
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .class-calendar-section .calendar-nav {
+    width: 100%;
+    margin-left: 0;
+  }
+  .class-calendar-section .calendar-nav button {
+    flex: 1;
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+  .class-calendar-section .calendar-footer-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+/* ---------- Complete weeks, headings and empty states ---------- */
+
+/* The heading may be a long week range ("28 December 2026 – 3 January 2027"): let it wrap instead of overflowing. */
+.calendar-month-title {
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A day that belongs to the neighbouring month (homepage Month view): only the date label and the cell are quieter.
+   The activity cards keep their usual colours and are not dimmed, because those activities are genuinely coming up. */
+.class-calendar-section .calendar-day-outside {
+  background: rgba(90, 31, 43, 0.035);
+}
+.class-calendar-section .calendar-day-outside h3 time:not([aria-current="date"]) {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* A complete week on a phone: seven columns are far too narrow to read, so the days stack, as in the Month view. */
+@media (max-width: 700px) {
+  .class-calendar-section .calendar-grid.week-layout {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: visible;
+  }
+  .class-calendar-section .week-layout .calendar-day {
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+  }
+  .class-calendar-section .week-layout .calendar-day h3 {
+    text-align: left;
+  }
+}
+
+/* The "nothing to show" message. */
+.class-calendar-section .calendar-empty .calendar-empty-heading {
+  margin: 0 0 8px;
+  font: 600 16px var(--font-montserrat), Montserrat, Arial, sans-serif;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+.class-calendar-section .calendar-empty p {
+  margin: 0;
+}

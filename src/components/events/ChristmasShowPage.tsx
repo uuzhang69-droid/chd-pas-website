@@ -11,6 +11,8 @@ import { HeroBackLink } from "@/components/ui/HeroParts";
 type ChristmasShowPageProps = {
     event: EventCard;
     show: ShowPageContent;
+    /** The run has finished: the page stays as a record, but nothing suggests tickets are still on sale. */
+    isPast?: boolean;
 };
 
 const weekdayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: TIMETABLE_TIME_ZONE });
@@ -93,14 +95,48 @@ function Section({
 
 const listClasses = "divide-y divide-taupe/40 border-y border-taupe/40";
 
+/** A little illustrated present and Santa hat with sparkles, drawn in the page's burgundy, cream and gold. Decorative only. */
+function FestiveIllustration() {
+    const sparkle = "M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10Z";
+    return (
+        <svg viewBox="0 0 200 280" aria-hidden="true" focusable="false" className="h-[48%] w-auto">
+            {[
+                [36, 62, 1],
+                [168, 46, 1.3],
+                [176, 150, 0.8],
+                [28, 176, 0.9],
+                [162, 232, 1],
+                [46, 250, 0.7],
+            ].map(([x, y, scale]) => (
+                <path key={`${x}-${y}`} d={sparkle} transform={`translate(${x} ${y}) scale(${scale})`} fill="#c39c64" />
+            ))}
+            <circle cx="22" cy="110" r="2.5" fill="#bc8290" />
+            <circle cx="182" cy="92" r="2.5" fill="#bc8290" />
+            <circle cx="188" cy="200" r="2" fill="#c39c64" />
+            <g transform="translate(0 -6)">
+                <path d="M62 150 C64 112 86 76 122 64 C140 58 152 70 150 86 C146 104 142 128 144 150 Z" fill="#a8232f" />
+                <rect x="56" y="142" width="94" height="18" rx="9" fill="#f4efe9" />
+                <circle cx="152" cy="90" r="10" fill="#f4efe9" />
+            </g>
+            <rect x="58" y="196" width="84" height="64" rx="3" fill="#5a1f2b" />
+            <rect x="52" y="180" width="96" height="20" rx="3" fill="#6d2a38" />
+            <rect x="94" y="180" width="12" height="80" fill="#f4efe9" />
+            <path d="M100 180 C80 150 62 168 84 180 Z" fill="#f4efe9" />
+            <path d="M100 180 C120 150 138 168 116 180 Z" fill="#f4efe9" />
+            <circle cx="100" cy="180" r="6" fill="#e8d6d6" />
+        </svg>
+    );
+}
+
 /**
- * One performer. With an `image` the card shows the headshot at 3:4; without one it shows a neutral
- * "Photo coming soon" placeholder of the same size, so adding a photo later never changes the layout.
+ * One performer. Photographs are 2:3, so the card is 2:3 and nothing is cropped. A member without a photograph gets
+ * either a festive illustrated card (when `festiveCard` is given) or a neutral "Photo coming soon" placeholder,
+ * both the same size, so adding a photo later never changes the layout.
  */
 function CastCard({ member }: { member: ShowPageContent["cast"]["members"][number] }) {
     return (
         <li>
-            <div className="relative aspect-[3/4] overflow-hidden rounded-sm bg-taupe/15">
+            <div className="relative aspect-[2/3] overflow-hidden rounded-sm bg-taupe/15">
                 {member.image ? (
                     <Image
                         src={member.image.src}
@@ -109,6 +145,16 @@ function CastCard({ member }: { member: ShowPageContent["cast"]["members"][numbe
                         sizes="(max-width: 1024px) 50vw, 25vw"
                         className="object-cover"
                     />
+                ) : member.festiveCard ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-blush/60 to-ivory px-2 py-3 text-center sm:gap-3 sm:px-3">
+                        <FestiveIllustration />
+                        <div>
+                            <p className="font-display text-base leading-tight text-burgundy sm:text-xl lg:text-2xl">
+                                {member.festiveCard.heading}
+                            </p>
+                            <p className="mt-1 text-[0.8rem] leading-snug text-charcoal/80 sm:text-small">{member.festiveCard.text}</p>
+                        </div>
+                    </div>
                 ) : (
                     <div className="flex h-full flex-col items-center justify-center gap-2 text-charcoal/45">
                         <User aria-hidden="true" className="size-12" strokeWidth={1.25} />
@@ -140,8 +186,13 @@ function sessionAnchors(sessions: readonly EventSession[], dates: readonly strin
  * Detail page for the Christmas family show. Every booking button reads the one booking URL in the event data,
  * and there are exactly three: hero, after the ticket prices, and the final section.
  */
-export function ChristmasShowPage({ event, show }: ChristmasShowPageProps) {
+export function ChristmasShowPage({ event, show, isPast = false }: ChristmasShowPageProps) {
     const book = event.bookNow;
+    const finished = (
+        <p className="text-overline mt-6 inline-block rounded-full border border-burgundy/50 px-3 py-1 text-burgundy">
+            Past Event
+        </p>
+    );
     const sessions = event.sessions ?? [];
     const offers = event.ticketOffers ?? [];
     const singles = offers.filter((ticket) => !ticket.description);
@@ -185,7 +236,11 @@ export function ChristmasShowPage({ event, show }: ChristmasShowPageProps) {
                                 </div>
                             ))}
                         </dl>
-                        <Button {...book} className="mt-6 w-full sm:w-auto" />
+                        {isPast ? (
+                            finished
+                        ) : (
+                            <Button {...book} className="mt-6 w-full sm:w-auto" />
+                        )}
                     </div>
                 </Container>
             </section>
@@ -303,11 +358,15 @@ export function ChristmasShowPage({ event, show }: ChristmasShowPageProps) {
                     </Link>
                 </div>
 
-                <Button
-                    {...book}
-                    label={show.tickets.button}
-                    className="mt-8 w-full sm:w-auto"
-                />
+                {isPast ? (
+                    <p className="text-body mt-8 text-charcoal/80">These performances have now finished.</p>
+                ) : (
+                    <Button
+                        {...book}
+                        label={show.tickets.button}
+                        className="mt-8 w-full sm:w-auto"
+                    />
+                )}
             </Section>
 
             <Section id="meet-the-cast" heading={show.cast.heading}>
@@ -369,11 +428,13 @@ export function ChristmasShowPage({ event, show }: ChristmasShowPageProps) {
 
             <Section id="final-cta" heading={show.finalCta.heading}>
                 <Paragraphs items={show.finalCta.paragraphs} />
-                <Button
-                    {...book}
-                    label={show.finalCta.button}
-                    className="mt-6 w-full sm:w-auto"
-                />
+                {isPast ? null : (
+                    <Button
+                        {...book}
+                        label={show.finalCta.button}
+                        className="mt-6 w-full sm:w-auto"
+                    />
+                )}
             </Section>
         </>
     );

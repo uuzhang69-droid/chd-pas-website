@@ -135,7 +135,7 @@ After adding a session, attach `publicSessionsForEvent` to its parent event if n
 }
 ```
 
-Merge entries into the existing schedule; do not replace unrelated classes with this example. A dated entry may set `cancelled: true`. Dates use `YYYY-MM-DD`; times use London local `HH:mm`. Month/List show the current London month; Week shows the current week clipped to that month. There is no manual period navigation. All views apply the same date bounds, cancellation rules and filters. November-only Yoga must not appear in December. New styles also need a filter option in `ClassCalendar.tsx` and, optionally, a colour in `src/lib/class-calendar/utils.ts`.
+Merge entries into the existing schedule; do not replace unrelated classes with this example. A dated entry may set `cancelled: true`. Dates use `YYYY-MM-DD`; times use London local `HH:mm`. Month (homepage and Timetable page) is the month as complete Monday-to-Sunday weeks (days of the neighbouring months show their real activities), Week is the complete current week across month and year boundaries, and List is the current month. There is no manual period navigation. All views apply the same date bounds, cancellation rules and filters. November-only Yoga must not appear in December. New styles also need a filter option in `ClassCalendar.tsx` and, optionally, a colour in `src/lib/class-calendar/utils.ts`.
 
 
 The Timetable Type filter offers Classes, Workshops, Events and Venue Bookings. Day/Style filters compose with it. Empty date cells retain the date heading but no placeholder sentence. Today remains highlighted. Month view stacks dates on mobile. Venue Hire links to the timetable as an occupancy overview, explicitly requiring contact to confirm availability; empty slots and unknown rooms are not availability promises.
@@ -149,7 +149,7 @@ The timetable defaults to school venues, with explicitly approved public externa
 The authoritative 2026 schedule versions are date-bounded:
 
 - 14–20 September: 13 one-off Trial Week lessons, matching the user-provided table. There are no regular classes before 14 September.
-- 21–30 September: only the two Chinese Dance lessons on 24 September have supporting package dates; do not backfill the other October lessons.
+- 21–30 September: no recorded class. The two Chinese Dance entries once shown on 24 September were inferred from a ClassManager package start date and were removed on 28 November 2026; do not backfill any lessons here.
 - October: the 12 weekly patterns supplied by the user, bounded to 1–31 October (54 occurrences).
 - November: the existing eight weekly classes plus Saturday Yoga and three dated workshops, bounded through 30 November (39 occurrences).
 - December: no published classes until a new confirmed schedule is provided. Date bounds are confirmation windows, not claims that a class permanently stopped.

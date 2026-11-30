@@ -182,7 +182,7 @@ The project ships with simple SVG placeholders in `public/images/`. Replace them
 
 ## Timetable: classes, workshops, events and venue occupancy
 
-The homepage and `/timetable` share the server `Timetable` wrapper and interactive `ClassCalendar`. Week, Month and List views are restricted to the current London month, with Type/Day/Style filters, today's highlight and mobile date layouts.
+The homepage and `/timetable` share the server `Timetable` wrapper and interactive `ClassCalendar`. On the homepage the Month view is the current London month as complete Monday-to-Sunday weeks (neighbouring-month days show their real activities, with quieter date labels), the Week view is the complete current week (across month and year boundaries), and the List view is the current month; the Timetable page uses the same complete-week Month view and can be browsed. Type/Day/Style filters, today's highlight and mobile date layouts.
 
 Regular classes and schedule-only workshops remain in `public/schedule.json`, including date limits and cancellations. Event programme sessions live once in `src/content/event-sessions.ts`, are attached to event pages through `site.source.ts`, and enter the timetable automatically only when the specific published session has a confirmed school venue and complete times (or an explicitly confirmed all-day flag). Venue IDs are defined in `src/content/venues.ts`; County Hall Atrium and Members' Terrace are not school spaces.
 

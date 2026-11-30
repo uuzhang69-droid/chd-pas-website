@@ -19,7 +19,7 @@ export default function TimetablePage() {
   return (
     <PageShell>
       <PageHero {...timetable.hero} />
-      <Timetable />
+      <Timetable variant="timetable" />
       <section className="py-8">
         <Container>
           <p className="text-body text-charcoal/75">{timetable.newcomerNote}</p>

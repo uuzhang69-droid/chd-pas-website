@@ -172,13 +172,14 @@
         },
         {
             "day": 3,
-            "start": "19:30",
+            "start": "18:30",
             "end": "20:00",
             "name": "Chinese Dance (Class 1)",
             "style": "Chinese Dance",
             "id": "nov-6",
             "startDate": "2026-11-01",
-            "endDate": "2026-11-30"
+            "endDate": "2026-11-30",
+            "note": "Corrected: this class has started at 18:30 since November 2026. The 19:30 start first entered here came from a ClassManager package listing and was wrong."
         },
         {
             "day": 3,
@@ -208,6 +209,88 @@
             "style": "Yoga",
             "startDate": "2026-11-01",
             "endDate": "2026-11-30"
+        },
+        {
+            "id": "weekly-tai-chi-tue",
+            "day": 1,
+            "start": "18:30",
+            "end": "19:30",
+            "name": "Tai Chi",
+            "style": "Tai Chi",
+            "startDate": "2026-12-01"
+        },
+        {
+            "id": "weekly-contemporary-tue",
+            "day": 1,
+            "start": "19:40",
+            "end": "20:40",
+            "name": "Contemporary Dance",
+            "style": "Contemporary",
+            "startDate": "2026-12-01"
+        },
+        {
+            "id": "weekly-yoga-gentle-flow-wed",
+            "day": 2,
+            "start": "18:30",
+            "end": "19:30",
+            "name": "Yoga (Gentle Flow)",
+            "style": "Yoga",
+            "startDate": "2026-12-01"
+        },
+        {
+            "id": "weekly-tango-beginner-wed",
+            "day": 2,
+            "start": "19:30",
+            "end": "20:30",
+            "name": "Argentine Tango (Beginner)",
+            "style": "Tango",
+            "startDate": "2026-12-01"
+        },
+        {
+            "id": "weekly-tango-advanced-wed",
+            "day": 2,
+            "start": "20:30",
+            "end": "21:30",
+            "name": "Argentine Tango (Advanced)",
+            "style": "Tango",
+            "startDate": "2026-12-01"
+        },
+        {
+            "id": "weekly-chinese-class-1-thu",
+            "day": 3,
+            "start": "18:30",
+            "end": "20:00",
+            "name": "Chinese Dance (Class 1)",
+            "style": "Chinese Dance",
+            "startDate": "2026-12-01"
+        },
+        {
+            "id": "weekly-chinese-soft-training-thu",
+            "day": 3,
+            "start": "20:00",
+            "end": "21:30",
+            "name": "Chinese Dance (Soft Training)",
+            "style": "Chinese Dance",
+            "startDate": "2026-12-01"
+        },
+        {
+            "id": "weekly-yoga-vinyasa-fri",
+            "day": 4,
+            "start": "18:30",
+            "end": "19:20",
+            "name": "Yoga (Vinyasa Flow)",
+            "style": "Yoga",
+            "startDate": "2026-12-01"
+        },
+        {
+            "id": "weekly-yoga-inside-flow-sat",
+            "day": 5,
+            "start": "13:00",
+            "end": "14:30",
+            "name": "Yoga (Inside Flow)",
+            "style": "Yoga",
+            "startDate": "2027-01-16",
+            "note": "Resumes after the Christmas and New Year break. Deliberately not scheduled in December (Maggie's Cats performances and the holidays)."
         }
     ],
     "datedClasses": [
@@ -316,22 +399,6 @@
             "style": "Tango"
         },
         {
-            "id": "sep-chinese-1",
-            "date": "2026-09-24",
-            "start": "19:30",
-            "end": "20:00",
-            "name": "Chinese Dance (Class 1)",
-            "style": "Chinese Dance"
-        },
-        {
-            "id": "sep-chinese-2",
-            "date": "2026-09-24",
-            "start": "20:00",
-            "end": "21:30",
-            "name": "Chinese Dance (Soft Training)",
-            "style": "Chinese Dance"
-        },
-        {
             "date": "2026-11-14",
             "start": "15:00",
             "end": "20:00",
@@ -348,6 +415,15 @@
             "style": "Tango",
             "type": "workshop",
             "bookingUrl": "https://www.tango-fever.com/london-milongas/rodrigo-fonti/"
+        }
+    ],
+    "closures": [
+        {
+            "id": "christmas-new-year-2026",
+            "name": "Christmas & New Year Break",
+            "startDate": "2026-12-22",
+            "endDate": "2027-01-10",
+            "message": "The school will be closed from 22 December 2026 to 10 January 2027. Regular classes will resume on Monday 11 January 2027."
         }
     ]
 }
