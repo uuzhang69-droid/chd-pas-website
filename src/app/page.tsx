@@ -1,37 +1,64 @@
 import type { Metadata } from "next";
+
+// SEO
 import { pageMetadata } from "@/lib/seo/metadata";
 import { SITE_NAME, DEFAULT_DESCRIPTION } from "@/lib/seo/site";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { organisationJsonLd } from "@/lib/seo/structured-data";
+
+// Layout
 import { PageShell } from "@/components/layout/PageShell";
-import { AboutTeaser } from "@/components/home/AboutTeaser";
-import { ClassStyles } from "@/components/home/ClassStyles";
-import { EventsGrid } from "@/components/home/EventsGrid";
+
+// Homepage Components
 import { HeroSlider } from "@/components/home/HeroSlider";
-import { HomeTimetable } from "@/components/home/HomeTimetable";
-import { DiscoverBand } from "@/components/home/DiscoverBand";
 import { QuickActions } from "@/components/home/QuickActions";
+import { HomeTimetable } from "@/components/home/HomeTimetable";
+import { EventsGrid } from "@/components/home/EventsGrid";
+import { ClassStyles } from "@/components/home/ClassStyles";
+import { AboutTeaser } from "@/components/home/AboutTeaser";
+import { DiscoverBand } from "@/components/home/DiscoverBand";
 
-export const metadata: Metadata = pageMetadata({
-  title: { absolute: `${SITE_NAME} | Dance Classes in London` },
-  description: DEFAULT_DESCRIPTION,
-  path: "/",
-});
+/**
+ * Homepage metadata
+ */
+export const metadata: Metadata = {
+	...pageMetadata({
+		title: {
+			absolute: `${SITE_NAME} | Dance Classes in London`,
+		},
+		description: DEFAULT_DESCRIPTION,
+		path: "/",
+	}),
 
-/* Event order and Past Event labels depend on the date, so these pages refresh every 15 minutes. All three use the same value so they never disagree for long. */
+	verification: {
+		other: {
+			"business-profile-verification":
+				"xMffBopVA3viVZYsJUNqwbjTnsS1zXjtkwCLnhah2Ek",
+		},
+	},
+};
+
+/**
+ * Revalidate every 15 minutes to keep timetable
+ * and event information up to date.
+ */
 export const revalidate = 900;
 
+/**
+ * Homepage
+ */
 export default function Home() {
-  return (
-    <PageShell>
-      <JsonLd data={organisationJsonLd()} />
-      <HeroSlider />
-      <QuickActions />
-      <HomeTimetable />
-      <EventsGrid />
-      <ClassStyles />
-      <AboutTeaser />
-      <DiscoverBand />
-    </PageShell>
-  );
+	return (
+		<PageShell>
+			<JsonLd data={organisationJsonLd()} />
+
+			<HeroSlider />
+			<QuickActions />
+			<HomeTimetable />
+			<EventsGrid />
+			<ClassStyles />
+			<AboutTeaser />
+			<DiscoverBand />
+		</PageShell>
+	);
 }
